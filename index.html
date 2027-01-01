@@ -55,20 +55,15 @@ input[type=range]{padding:0}
 
 <div class="card">
 <details id="settings">
-<summary>기준값 설정 (처음 한 번 보정)</summary>
-<div class="hint" style="margin-top:10px">치료가 잘 됐던 환자 한 명의 실제 값을 넣어주세요. 그 값으로 계산식을 맞춥니다. 설정은 이 기기에 저장돼요.</div>
-<label>기준 사례: 인덱스 홈 번호</label>
-<select id="refIndex"><option value="H8">H8</option><option value="H7">H7</option><option value="H6">H6</option><option value="H5">H5</option><option value="H4">H4</option><option value="H3">H3</option><option value="H2">H2</option><option value="H1">H1</option><option value="0">0</option><option value="F1">F1</option><option value="F2">F2</option><option value="F3">F3</option><option value="F4">F4</option><option value="F5">F5</option><option value="F6">F6</option><option value="F7">F7</option><option value="F8">F8</option></select>
-<label>기준 사례: 기준점 → 치료 부위 거리 (cm)</label>
-<input id="refDist" type="number" inputmode="decimal" step="0.1">
-<label>기준 사례: 치료실 longitudinal 실제 값 (cm)</label>
-<input id="refLong" type="number" inputmode="decimal" step="0.1">
+<summary>설정</summary>
+<div class="hint" style="margin-top:10px">평소엔 건드릴 필요 없어요. 실제 longitudinal 값과 차이가 나면 기준 상수 하나만 조정하면 돼요.</div>
+<label>기준 상수 (cm)</label>
+<input id="baseConst" type="number" inputmode="decimal" step="0.1" value="62">
 <div class="row">
 <div><label>인덱스 한 칸 간격 (cm)</label><input id="spacing" type="number" inputmode="decimal" step="0.1" value="14"></div>
 <div><label>longitudinal 한계 (cm)</label><input id="limit" type="number" inputmode="decimal" step="0.1" value="160"></div>
 </div>
-<div class="hint">인덱스 표기: 0이 기준점, H는 머리 쪽, F는 발 쪽이에요. H 숫자가 클수록 머리 쪽이라 카우치가 덜 들어가도 돼요.</div>
-<input id="direction" type="hidden" value="-1">
+<div class="hint">인덱스 표기: 0이 기준점, H는 머리 쪽, F는 발 쪽이에요.</div>
 <label>안전 여유 (cm)</label>
 <input id="margin" type="number" inputmode="decimal" step="0.1" value="2">
 <div class="hint">한계에서 이 값 이내로 가까우면 "주의"로 표시해요.</div>
@@ -80,7 +75,7 @@ input[type=range]{padding:0}
 <div class="card">
 <h2>계산 방식</h2>
 <table>
-<tr><td>필요 longitudinal</td><td>기준값 + 인덱스 차이 × 14cm + 거리 차이</td></tr>
+<tr><td>필요 longitudinal</td><td>기준 상수 − 인덱스 위치 × 14cm + 거리</td></tr>
 <tr><td>판정</td><td>160cm 이하 가능 / 초과 불가</td></tr>
 </table>
 <div class="hint" style="margin-top:8px">불가 판정이면 백플레이트를 superior 쪽으로 몇 칸 옮겨야 하는지 알려줘요.</div>
@@ -114,22 +109,21 @@ const m=v.match(/^([HF])(\d+)$/);if(!m)return NaN;return (m[1]==='H'?1:-1)*parse
 function indexLabel(c){return c===0?'0':(c>0?'H'+c:'F'+(-c));}
 const KEY='couch-check-v1';
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');
-['refIndex','refDist','refLong','spacing','limit','direction','margin'].forEach(k=>{if(s[k]!==undefined&&s[k]!=='')$(k).value=s[k];});
+['baseConst','spacing','limit','margin'].forEach(k=>{if(s[k]!==undefined&&s[k]!=='')$(k).value=s[k];});
 }catch(e){}}
-function save(){const s={};['refIndex','refDist','refLong','spacing','limit','direction','margin'].forEach(k=>s[k]=$(k).value);
+function save(){const s={};['baseConst','spacing','limit','margin'].forEach(k=>s[k]=$(k).value);
 localStorage.setItem(KEY,JSON.stringify(s));$('saveMsg').textContent='저장했어요.';}
-load();$('indexNo').value='F2';if(!$('refIndex').value)$('refIndex').value='F2';
+load();$('indexNo').value='F2';
 $('save').onclick=save;
 $('check').onclick=()=>{
  const idx=parseIndex($('indexNo').value), dist=parseFloat($('dist').value);
- const rIdx=parseIndex($('refIndex').value), rDist=parseFloat($('refDist').value), rLong=parseFloat($('refLong').value);
+ const baseConst=parseFloat($('baseConst').value)||62;
  const spacing=parseFloat($('spacing').value)||14, limit=parseFloat($('limit').value)||160;
- const dir=parseFloat($('direction').value)||1, margin=parseFloat($('margin').value)||0;
+ const margin=parseFloat($('margin').value)||0;
  const box=$('result'); box.style.display='block';
  if([idx,dist].some(isNaN)){$('verdict').textContent='입력 필요';$('detail').textContent='인덱스 홈 번호와 거리를 입력해 주세요.';box.className='result warn';return;}
- if([rIdx,rDist,rLong].some(isNaN)){$('verdict').textContent='기준값 필요';$('detail').textContent='아래 기준값 설정을 열고, 치료가 잘 됐던 환자의 실제 값을 먼저 넣어주세요.';box.className='result warn';$('settings').open=true;return;}
  save();
- const need=rLong + dir*(idx-rIdx)*spacing + (dist-rDist);
+ const need=baseConst - idx*spacing + dist;
  const remain=limit-need;
  if(need>limit){
    const over=need-limit, slots=Math.ceil(over/spacing);
