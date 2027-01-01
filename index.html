@@ -112,7 +112,7 @@ function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');
 ['baseConst','spacing','limit','margin'].forEach(k=>{if(s[k]!==undefined&&s[k]!=='')$(k).value=s[k];});
 }catch(e){}}
 function save(){const s={};['baseConst','spacing','limit','margin'].forEach(k=>s[k]=$(k).value);
-localStorage.setItem(KEY,JSON.stringify(s));$('saveMsg').textContent='저장했어요.';}
+try{localStorage.setItem(KEY,JSON.stringify(s));}catch(e){} $('saveMsg').textContent='저장했어요.';}
 load();$('indexNo').value='F2';
 $('save').onclick=save;
 $('check').onclick=()=>{
