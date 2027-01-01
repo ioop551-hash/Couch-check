@@ -84,7 +84,8 @@ input[type=range]{padding:0}
 <div id="page2" style="display:none">
 <div class="card">
 <h2>3D 재구성</h2>
-<canvas id="cv" width="1000" height="840"></canvas>
+<div style="position:relative"><canvas id="cv" width="1000" height="840"></canvas>
+<div id="limitAlert" style="display:none;position:absolute;top:14px;left:50%;transform:translateX(-50%);background:#c40000;color:#fff;font-weight:800;font-size:22px;padding:10px 22px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.3)">⚠ Couch Limited!</div></div>
 <label>카우치 인입</label>
 <input id="inout" type="range" min="0" max="100" value="100">
 <div class="row">
@@ -140,11 +141,11 @@ $('check').onclick=()=>{
  state.need=need; state.limit=limit; draw();
 };
 const state={need:null,limit:160};
-let yaw=-0.65,pitch=0.42;
+let yaw=0.12,pitch=0.30;
 function showPage(n){$('page1').style.display=n===1?'block':'none';$('page2').style.display=n===2?'block':'none';
 $('tab1').className=n===1?'on':'';$('tab2').className=n===2?'on':'';if(n===2)draw();}
 $('tab1').onclick=()=>showPage(1);$('tab2').onclick=()=>showPage(2);
-$('inout').oninput=draw;$('resetView').onclick=()=>{yaw=-0.65;pitch=0.42;draw();};
+$('inout').oninput=draw;$('resetView').onclick=()=>{yaw=0.12;pitch=0.30;draw();};
 let anim=null;$('play').onclick=()=>{cancelAnimationFrame(anim);let t=0;const step=()=>{t+=1.2;$('inout').value=Math.min(100,t);draw();if(t<100)anim=requestAnimationFrame(step);};step();};
 const cv=$('cv'),ctx=cv.getContext('2d');let drag=null;
 cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId);});
@@ -170,7 +171,10 @@ const cz=shift+gap; // couch/patient center z; target z = gap when fully in
 // floor
 poly([[-170,0,-170],[170,0,-170],[170,0,250],[-170,0,250]].map(p=>proj(...p)),'#cfd8de');
 // VitalBeam gantry: column behind, C-arm over the top, head above isocenter
-box(0,0,-118,150,238,58,['#d8dade','#f4f4f6','#e8e9eb']);            // column
+// curved gantry: column with rounded shoulders + arched arm (segmented)
+for(let i=0;i<16;i++){const a=i/15*Math.PI/2;const yy=150+Math.sin(a)*88;const zz=-118+Math.cos(a)*46;
+box(0,yy-22,zz,150-Math.sin(a)*54,26,58,['#d8dade','#f4f4f6','#e8e9eb']);}
+box(0,0,-118,150,170,58,['#d8dade','#f4f4f6','#e8e9eb']);            // column
 box(0,196,-72,96,42,96,['#d8dade','#f4f4f6','#e8e9eb']);             // arm
 box(0,150,-18,64,52,64,['#c9ccd0','#ececee','#dcdde0']);             // head
 box(0,138,-18,40,14,40,['#3a3a3c','#555557','#48484a']);             // collimator
@@ -209,6 +213,7 @@ sphere(0,112,gap+(1-t)*90,6,'#e60012');label(0,138,gap+(1-t)*90,'치료 부위',
 // beam line from head to isocenter
 const hp=proj(0,138,-18);ctx.strokeStyle='rgba(230,0,18,.45)';ctx.lineWidth=10;
 ctx.beginPath();ctx.moveTo(hp[0],hp[1]);ctx.lineTo(iso[0],iso[1]);ctx.stroke();
+$('limitAlert').style.display=(need!==null&&over>0&&t>0.85)?'block':'none';
 $('sceneInfo').textContent=need===null?'1페이지에서 판정하면 결과가 반영돼요':
 (over>0?'한계까지 넣어도 치료 부위가 아이소센터보다 '+over.toFixed(1)+'cm 모자라요':
 '필요 longitudinal '+need.toFixed(1)+'cm · 한계 '+limit+'cm 이내예요');
