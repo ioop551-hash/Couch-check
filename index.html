@@ -174,27 +174,38 @@ const gap=over*t; // target stops short of isocenter
 const shift=(1-t)*90; // couch out position offset toward viewer (+z)
 const cz=shift+gap; // couch/patient center z; target z = gap when fully in
 // floor
-poly([[-150,0,-150],[150,0,-150],[150,0,230],[-150,0,230]].map(p=>proj(...p)),'#cfd8de');
-// gantry: body behind isocenter (z=-70), head above
-box(0,0,-105,150,230,55,['#6e6e73','#aeaeb2','#8e8e93']);
-box(0,150,-62,62,55,55,['#48484a','#636366','#555']);
-label(0,245,-105,'갠트리','#555');
-// couch base + top (head toward gantry, -z)
-box(0,0,cz+55,55,72,70,['#9a9aa0','#c7c7cc','#b0b0b5']);
-box(0,74,cz,54,7,235,['#48484a','#636366','#555']);
-label(0,58,cz+125,'카우치','#555');
-// backplate + Vac-Lok
-box(0,81,cz-38,50,4,120,['#7d5a3c','#a97c50','#8f6a45']);
-box(0,85,cz-35,44,7,105,['#5b8def','#8ab4f8','#6f9df2']);
-// patient supine, head at -z end; target (abdomen) at z=gap when in
-const pz=cz; // patient center; abdomen target offset chosen so target z=gap at t=1
-box(0,92,pz+42,34,16,72,['#d9a06b','#f2c49b','#e3ae7d']); // legs
-box(0,92,pz-8,40,20,62,['#d9a06b','#f2c49b','#e3ae7d']); // torso/abdomen
-box(0,94,pz-58,24,18,28,['#d9a06b','#f2c49b','#e3ae7d']); // head
-// Monarch overhead arm positioner: posts + bar above head/shoulders
-box(-26,85,pz-48,5,52,5,['#333','#555','#444']);box(26,85,pz-48,5,52,5,['#333','#555','#444']);
-box(0,137,pz-48,57,5,5,['#333','#555','#444']);
-label(0,160,pz-48,'Monarch','#333');
+poly([[-170,0,-170],[170,0,-170],[170,0,250],[-170,0,250]].map(p=>proj(...p)),'#cfd8de');
+// VitalBeam gantry: column behind, C-arm over the top, head above isocenter
+box(0,0,-118,150,238,58,['#d8dade','#f4f4f6','#e8e9eb']);            // column
+box(0,196,-72,96,42,96,['#d8dade','#f4f4f6','#e8e9eb']);             // arm
+box(0,150,-18,64,52,64,['#c9ccd0','#ececee','#dcdde0']);             // head
+box(0,138,-18,40,14,40,['#3a3a3c','#555557','#48484a']);             // collimator
+box(0,232,-118,150,7,58,['#b3000e','#e60012','#c40000']);           // red accent
+label(0,120,-146,'VitalBeam','#8a8f96');
+// kV imaging arms at sides of isocenter
+box(-78,60,-10,10,110,14,['#c9ccd0','#ececee','#dcdde0']);
+box(78,60,-10,10,110,14,['#c9ccd0','#ececee','#dcdde0']);
+box(-62,108,-10,34,26,8,['#9a9aa0','#c7c7cc','#b0b0b5']);            // kV detector
+box(62,108,-10,8,26,26,['#9a9aa0','#c7c7cc','#b0b0b5']);             // kV source
+// couch: pedestal with bellows + thin carbon top (head toward gantry, -z)
+box(0,0,cz+62,62,10,86,['#c9ccd0','#ececee','#dcdde0']);             // base plate
+for(let i=0;i<5;i++) box(0,10+i*13,cz+62,54-i*2,11,74-i*3,['#d8dade','#f4f4f6','#e8e9eb']); // bellows
+box(0,74,cz,54,6,240,['#2c2c2e','#48484a','#3a3a3c']);               // couch top
+label(0,52,cz+132,'카우치','#555');
+// body plate at F2 + Vac-Lok on top
+box(0,80,cz-30,50,4,132,['#7d5a3c','#a97c50','#8f6a45']);
+box(0,84,cz-28,44,8,112,['#5b8def','#8ab4f8','#6f9df2']);
+label(38,92,cz+28,'백락','#3b6fd4');
+// patient supine, head at -z end; abdomen target at z=gap when fully in
+const pz=cz;
+box(0,92,pz+44,33,15,74,['#d9a06b','#f2c49b','#e3ae7d']);            // legs
+box(0,92,pz-6,40,20,64,['#d9a06b','#f2c49b','#e3ae7d']);             // torso/abdomen
+box(0,94,pz-56,23,17,27,['#d9a06b','#f2c49b','#e3ae7d']);            // head
+// Monarch overhead arm positioner at the very top (superior end)
+box(-27,84,pz-66,5,56,5,['#333','#555','#444']);box(27,84,pz-66,5,56,5,['#333','#555','#444']);
+box(0,140,pz-66,59,5,6,['#333','#555','#444']);
+box(-14,124,pz-66,16,5,5,['#333','#555','#444']);box(14,124,pz-66,16,5,5,['#333','#555','#444']);
+label(0,162,pz-66,'모나치','#333');
 // isocenter cross + beam
 const iso=proj(0,102,0);ctx.strokeStyle='#007aff';ctx.lineWidth=4;
 ctx.beginPath();ctx.moveTo(iso[0]-34,iso[1]);ctx.lineTo(iso[0]+34,iso[1]);ctx.moveTo(iso[0],iso[1]-34);ctx.lineTo(iso[0],iso[1]+34);ctx.stroke();
@@ -202,7 +213,7 @@ sphere(0,102,0,3,'#007aff');label(38,122,0,'아이소센터','#007aff');
 // target on abdomen
 sphere(0,112,gap+(1-t)*90,6,'#e60012');label(0,138,gap+(1-t)*90,'치료 부위','#c40000');
 // beam line from head to isocenter
-const hp=proj(0,150,-45);ctx.strokeStyle='rgba(230,0,18,.45)';ctx.lineWidth=10;
+const hp=proj(0,138,-18);ctx.strokeStyle='rgba(230,0,18,.45)';ctx.lineWidth=10;
 ctx.beginPath();ctx.moveTo(hp[0],hp[1]);ctx.lineTo(iso[0],iso[1]);ctx.stroke();
 $('sceneInfo').textContent=need===null?'1페이지에서 판정하면 결과가 반영돼요':
 (over>0?'한계까지 넣어도 치료 부위가 아이소센터보다 '+over.toFixed(1)+'cm 모자라요':
