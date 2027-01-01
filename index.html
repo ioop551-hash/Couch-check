@@ -147,76 +147,93 @@ $('tab1').className=n===1?'on':'';$('tab2').className=n===2?'on':'';if(n===2)dra
 $('tab1').onclick=()=>showPage(1);$('tab2').onclick=()=>showPage(2);
 $('inout').oninput=draw;$('resetView').onclick=()=>{yaw=0.12;pitch=0.30;draw();};
 let anim=null;$('play').onclick=()=>{cancelAnimationFrame(anim);let t=0;const step=()=>{t+=1.2;$('inout').value=Math.min(100,t);draw();if(t<100)anim=requestAnimationFrame(step);};step();};
-const cv=$('cv'),ctx=cv.getContext('2d');let drag=null;
+const cv=$('cv');let drag=null;
 cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId);});
-cv.addEventListener('pointermove',e=>{if(!drag)return;yaw+=(e.clientX-drag.x)*0.008;pitch=Math.max(0.05,Math.min(1.2,pitch+(e.clientY-drag.y)*0.006));drag={x:e.clientX,y:e.clientY};draw();});
+cv.addEventListener('pointermove',e=>{if(!drag)return;yaw+=(e.clientX-drag.x)*0.008;pitch=Math.max(0.02,Math.min(1.1,pitch+(e.clientY-drag.y)*0.006));drag={x:e.clientX,y:e.clientY};draw();});
 cv.addEventListener('pointerup',()=>drag=null);
-function proj(x,y,z){const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
-let X=x*cy-z*sy, Z=x*sy+z*cy, Y=y*cp-Z*sp; return [500+X*2.1,560-Y*2.1,Z];}
-function poly(pts,fill,stroke){ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();
-ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1.5;ctx.stroke();}}
-function box(x,y,z,w,h,d,c){const a=[x-w/2,y,z-d/2],b=[x+w/2,y,z-d/2],cc=[x+w/2,y,z+d/2],dd=[x-w/2,y,z+d/2];
-const a2=[a[0],y+h,a[2]],b2=[b[0],y+h,b[2]],c2=[cc[0],y+h,cc[2]],d2=[dd[0],y+h,dd[2]];
-const faces=[[a,b,cc,dd,c[0]],[a2,b2,c2,d2,c[1]],[a,b,b2,a2,c[2]],[b,cc,c2,b2,c[2]],[cc,dd,d2,c2,c[2]],[dd,a,a2,d2,c[2]]];
-faces.map(f=>({f,z:f.slice(0,4).reduce((s,p)=>s+proj(...p)[2],0)/4})).sort((p,q)=>p.z-q.z)
-.forEach(o=>poly(o.f.slice(0,4).map(p=>proj(...p)),o.f[4],'rgba(0,0,0,.18)'));}
-function sphere(x,y,z,r,color){const p=proj(x,y,z);ctx.beginPath();ctx.arc(p[0],p[1],r*2.1,0,7);ctx.fillStyle=color;ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();}
-function label(x,y,z,text,color){const p=proj(x,y,z);ctx.font='bold 30px sans-serif';ctx.fillStyle=color;ctx.textAlign='center';ctx.fillText(text,p[0],p[1]);}
-function draw(){ctx.clearRect(0,0,1000,840);
-const t=($('inout').value||100)/100, need=state.need, limit=state.limit||160;
-const over=need===null?0:Math.max(0,need-limit);
-const gap=over*t; // target stops short of isocenter
-const shift=(1-t)*90; // couch out position offset toward viewer (+z)
-const cz=shift+gap; // couch/patient center z; target z = gap when fully in
-// floor
-poly([[-170,0,-170],[170,0,-170],[170,0,250],[-170,0,250]].map(p=>proj(...p)),'#cfd8de');
-// VitalBeam gantry: column behind, C-arm over the top, head above isocenter
-// curved gantry: column with rounded shoulders + arched arm (segmented)
-for(let i=0;i<16;i++){const a=i/15*Math.PI/2;const yy=150+Math.sin(a)*88;const zz=-118+Math.cos(a)*46;
-box(0,yy-22,zz,150-Math.sin(a)*54,26,58,['#d8dade','#f4f4f6','#e8e9eb']);}
-box(0,0,-118,150,170,58,['#d8dade','#f4f4f6','#e8e9eb']);            // column
-box(0,196,-72,96,42,96,['#d8dade','#f4f4f6','#e8e9eb']);             // arm
-box(0,150,-18,64,52,64,['#c9ccd0','#ececee','#dcdde0']);             // head
-box(0,138,-18,40,14,40,['#3a3a3c','#555557','#48484a']);             // collimator
-box(0,232,-118,150,7,58,['#b3000e','#e60012','#c40000']);           // red accent
-label(0,120,-146,'VitalBeam','#8a8f96');
-// kV imaging arms at sides of isocenter
-box(-78,60,-10,10,110,14,['#c9ccd0','#ececee','#dcdde0']);
-box(78,60,-10,10,110,14,['#c9ccd0','#ececee','#dcdde0']);
-box(-62,108,-10,34,26,8,['#9a9aa0','#c7c7cc','#b0b0b5']);            // kV detector
-box(62,108,-10,8,26,26,['#9a9aa0','#c7c7cc','#b0b0b5']);             // kV source
-// couch: pedestal with bellows + thin carbon top (head toward gantry, -z)
-box(0,0,cz+62,62,10,86,['#c9ccd0','#ececee','#dcdde0']);             // base plate
-for(let i=0;i<5;i++) box(0,10+i*13,cz+62,54-i*2,11,74-i*3,['#d8dade','#f4f4f6','#e8e9eb']); // bellows
-box(0,74,cz,54,6,240,['#2c2c2e','#48484a','#3a3a3c']);               // couch top
-label(0,52,cz+132,'카우치','#555');
-// body plate at F2 + Vac-Lok on top
-box(0,80,cz-30,50,4,132,['#7d5a3c','#a97c50','#8f6a45']);
-box(0,84,cz-28,44,8,112,['#5b8def','#8ab4f8','#6f9df2']);
-label(38,92,cz+28,'백락','#3b6fd4');
-// patient supine, head at -z end; abdomen target at z=gap when fully in
-const pz=cz;
-box(0,92,pz+44,33,15,74,['#d9a06b','#f2c49b','#e3ae7d']);            // legs
-box(0,92,pz-6,40,20,64,['#d9a06b','#f2c49b','#e3ae7d']);             // torso/abdomen
-box(0,94,pz-56,23,17,27,['#d9a06b','#f2c49b','#e3ae7d']);            // head
-// Monarch overhead arm positioner at the very top (superior end)
-box(-27,84,pz-66,5,56,5,['#333','#555','#444']);box(27,84,pz-66,5,56,5,['#333','#555','#444']);
-box(0,140,pz-66,59,5,6,['#333','#555','#444']);
-box(-14,124,pz-66,16,5,5,['#333','#555','#444']);box(14,124,pz-66,16,5,5,['#333','#555','#444']);
-label(0,162,pz-66,'모나치','#333');
-// isocenter cross + beam
-const iso=proj(0,102,0);ctx.strokeStyle='#007aff';ctx.lineWidth=4;
-ctx.beginPath();ctx.moveTo(iso[0]-34,iso[1]);ctx.lineTo(iso[0]+34,iso[1]);ctx.moveTo(iso[0],iso[1]-34);ctx.lineTo(iso[0],iso[1]+34);ctx.stroke();
-sphere(0,102,0,3,'#007aff');label(38,122,0,'아이소센터','#007aff');
-// target on abdomen
-sphere(0,112,gap+(1-t)*90,6,'#e60012');label(0,138,gap+(1-t)*90,'치료 부위','#c40000');
-// beam line from head to isocenter
-const hp=proj(0,138,-18);ctx.strokeStyle='rgba(230,0,18,.45)';ctx.lineWidth=10;
-ctx.beginPath();ctx.moveTo(hp[0],hp[1]);ctx.lineTo(iso[0],iso[1]);ctx.stroke();
-$('limitAlert').style.display=(need!==null&&over>0&&t>0.85)?'block':'none';
-$('sceneInfo').textContent=need===null?'1페이지에서 판정하면 결과가 반영돼요':
-(over>0?'한계까지 넣어도 치료 부위가 아이소센터보다 '+over.toFixed(1)+'cm 모자라요':
-'필요 longitudinal '+need.toFixed(1)+'cm · 한계 '+limit+'cm 이내예요');
+let three=null;
+async function initThree(){
+ if(three) return three;
+ const THREE=await import('https://unpkg.com/three@0.160.0/build/three.module.js');
+ const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+ renderer.setSize(1000,840,false); renderer.shadowMap.enabled=true;
+ const scene=new THREE.Scene(); scene.background=new THREE.Color(0xdfe8ee);
+ scene.fog=new THREE.Fog(0xdfe8ee,8,16);
+ const camera=new THREE.PerspectiveCamera(42,1000/840,0.1,100);
+ scene.add(new THREE.HemisphereLight(0xffffff,0x8a97a3,1.15));
+ const sun=new THREE.DirectionalLight(0xffffff,2.2); sun.position.set(3,5,3); sun.castShadow=true; scene.add(sun);
+ const fill=new THREE.DirectionalLight(0xcfe4ff,0.7); fill.position.set(-3,2,4); scene.add(fill);
+ const M=(c,r=0.55,m=0.05)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+ const white=M(0xf2f3f5,0.35), gray=M(0xb9bdc2,0.45), dark=M(0x2b2b2e,0.4), carbon=M(0x17181a,0.3,0.25),
+       skin=M(0xf0c39a,0.7), blue=M(0x5b8def,0.8), brown=M(0xa97c50,0.7), red=M(0xe60012,0.4);
+ function mesh(geo,mat,x=0,y=0,z=0,parent=scene){const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;}
+ const RB=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
+ // floor + wall
+ const floor=mesh(new THREE.PlaneGeometry(14,14),M(0xc7d2da,0.9),0,0,0); floor.rotation.x=-Math.PI/2; floor.castShadow=false;
+ mesh(RB(14,5,0.1),M(0xe8edf1,0.95),0,2.5,-3.2).castShadow=false;
+ // gantry column (rounded: cylinder + box) at z=-1.55
+ const gantry=new THREE.Group(); scene.add(gantry);
+ mesh(RB(1.7,2.5,0.65),white,0,1.25,-1.55,gantry);
+ const colTop=mesh(new THREE.CylinderGeometry(0.85,0.85,0.65,40),white,0,2.5,-1.55,gantry); colTop.rotation.x=Math.PI/2;
+ mesh(RB(1.72,0.09,0.67),red,0,2.32,-1.55,gantry);
+ // C-arm arc from column top toward isocenter
+ const arm=mesh(new THREE.TorusGeometry(1.05,0.30,20,40,Math.PI*0.62),white,0,1.55,-0.55,gantry);
+ arm.rotation.y=Math.PI/2; arm.rotation.z=Math.PI*0.95;
+ // head + collimator above isocenter (iso at 0,1.30,0)
+ mesh(RB(0.66,0.55,0.66),gray,0,2.02,0,gantry);
+ const headRound=mesh(new THREE.SphereGeometry(0.36,32,20),white,0,2.28,0,gantry); headRound.scale.set(1,0.55,1);
+ mesh(new THREE.CylinderGeometry(0.20,0.24,0.18,32),dark,0,1.70,0,gantry);
+ // kV arms
+ for(const sx of[-1,1]){
+   mesh(RB(0.10,1.15,0.16),gray,sx*0.86,0.85,-0.05,gantry);
+   mesh(RB(0.42,0.42,0.07),dark,sx*0.68,1.30,-0.05,gantry);
+ }
+ // couch group (moves in z)
+ const couch=new THREE.Group(); scene.add(couch);
+ mesh(RB(0.66,0.10,0.95),gray,0,0.05,0.72,couch);                       // base
+ for(let i=0;i<5;i++) mesh(RB(0.56-i*0.02,0.13,0.80-i*0.04),white,0,0.16+i*0.13,0.72,couch); // bellows
+ mesh(RB(0.54,0.055,2.45),carbon,0,0.86,0,couch);                       // carbon top
+ mesh(RB(0.50,0.035,1.35),brown,0,0.905,-0.28,couch);                   // body plate F2
+ const vac=mesh(new THREE.SphereGeometry(0.5,28,18),blue,0,0.90,-0.26,couch); vac.scale.set(0.46,0.13,1.15); // Vac-Lok
+ // patient supine head-first (head toward -z)
+ const cap=(r,len,mat,x,y,z)=>{const o=mesh(new THREE.CapsuleGeometry(r,len,8,20),mat,x,y,z,couch);o.rotation.x=Math.PI/2;return o;};
+ cap(0.085,0.62,skin,0,0.99,0.48);                                      // legs
+ cap(0.115,0.52,skin,0,1.00,-0.10);                                     // torso
+ const head=mesh(new THREE.SphereGeometry(0.115,28,20),skin,0,1.00,-0.58,couch); head.scale.set(0.9,0.95,1.15);
+ cap(0.045,0.42,skin,-0.20,1.16,-0.52); cap(0.045,0.42,skin,0.20,1.16,-0.52); // arms overhead
+ // Monarch at superior end
+ for(const sx of[-1,1]) mesh(new THREE.CylinderGeometry(0.025,0.025,0.58,14),dark,sx*0.28,1.16,-0.68,couch);
+ const bar=mesh(new THREE.CylinderGeometry(0.025,0.025,0.60,14),dark,0,1.45,-0.68,couch); bar.rotation.z=Math.PI/2;
+ // target + isocenter + beam (in scene, not couch)
+ const target=mesh(new THREE.SphereGeometry(0.055,24,18),red,0,1.10,0);
+ const isoMat=new THREE.LineBasicMaterial({color:0x007aff});
+ const isoGeo=new THREE.BufferGeometry().setFromPoints([
+   new THREE.Vector3(-0.22,1.10,0),new THREE.Vector3(0.22,1.10,0),
+   new THREE.Vector3(0,0.88,0),new THREE.Vector3(0,1.32,0)]);
+ scene.add(new THREE.LineSegments(isoGeo,isoMat));
+ const beam=mesh(new THREE.ConeGeometry(0.20,0.42,32,1,true),
+   new THREE.MeshBasicMaterial({color:0xff2233,transparent:true,opacity:0.28,side:THREE.DoubleSide}),0,1.36,0);
+ beam.castShadow=false;
+ three={THREE,renderer,scene,camera,couch,target};
+ return three;
+}
+async function draw(){
+ const t=($('inout').value||100)/100, need=state.need, limit=state.limit||160;
+ const over=need===null?0:Math.max(0,need-limit);
+ $('limitAlert').style.display=(need!==null&&over>0&&t>0.85)?'block':'none';
+ $('sceneInfo').textContent=need===null?'1페이지에서 판정하면 결과가 반영돼요':
+  (over>0?'한계까지 넣어도 치료 부위가 아이소센터보다 '+over.toFixed(1)+'cm 모자라요':
+  '필요 longitudinal '+need.toFixed(1)+'cm · 한계 '+limit+'cm 이내예요');
+ try{
+  const {renderer,scene,camera,couch,target}=await initThree();
+  const gap=over/100*t, out=(1-t)*0.95;
+  couch.position.z=out+gap;
+  target.position.z=gap+out;
+  const R=4.6, cx=Math.sin(yaw)*R, cz2=Math.cos(yaw)*R;
+  camera.position.set(cx,1.35+Math.sin(pitch)*2.2,cz2);
+  camera.lookAt(0,1.05,-0.35);
+  renderer.render(scene,camera);
+ }catch(e){ $('sceneInfo').textContent='3D를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'; }
 }
 draw();
 </script>
